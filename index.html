@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ma'muriyat Ombori</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/vue/3.4.21/vue.global.prod.min.js"></script>
+<style>
+:root{--gold:#f5c542;--gold2:#ffdf80;--bg:#0b0f1a;--card:rgba(20,26,44,.78);--line:rgba(245,197,66,.25);--tx:#f2ecd8;--mut:#a9a48f;--ok:#4ade80;--bad:#f87171;--warn:#fbbf24}
+*{box-sizing:border-box;margin:0}
+body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:radial-gradient(1200px 700px at 20% -10%,#1d2540,#0b0f1a 60%);color:var(--tx);min-height:100vh}
+#bg{position:fixed;inset:0;z-index:0;pointer-events:none}
+#app{position:relative;z-index:1}
+.layout{display:flex;min-height:100vh}
+aside{width:250px;padding:22px 14px;background:rgba(10,14,26,.85);backdrop-filter:blur(10px);border-right:1px solid var(--line);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:6px}
+.logo{display:flex;gap:10px;align-items:center;font-weight:800;font-size:18px;color:var(--gold);margin-bottom:18px;padding:0 8px}
+.logo i{font-style:normal;font-size:28px}
+.nav{display:flex;gap:10px;align-items:center;padding:12px 14px;border-radius:12px;cursor:pointer;color:var(--mut);transition:.2s;border:1px solid transparent}
+.nav:hover{background:rgba(245,197,66,.08);color:var(--tx)}
+.nav.on{background:linear-gradient(90deg,rgba(245,197,66,.22),rgba(245,197,66,.04));color:var(--gold2);border-color:var(--line)}
+.nav b{background:var(--bad);color:#fff;border-radius:20px;font-size:11px;padding:1px 7px;margin-left:auto}
+.sp{flex:1}
+main{flex:1;padding:26px;min-width:0}
+h1{font-size:26px;color:var(--gold2);margin-bottom:18px;display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.card{background:var(--card);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 8px 30px rgba(0,0,0,.35)}
+.grid{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));margin-bottom:16px}
+.stat small{color:var(--mut);display:block;margin-bottom:6px}
+.stat div{font-size:26px;font-weight:800;color:var(--gold)}
+.row{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px;align-items:flex-end}
+label{font-size:12px;color:var(--mut);display:flex;flex-direction:column;gap:4px;flex:1;min-width:140px}
+input,select,textarea{background:rgba(255,255,255,.06);border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:10px 12px;font-size:14px;outline:none;width:100%}
+input:focus,select:focus{border-color:var(--gold)}
+select option{background:#151b2e}
+button{background:linear-gradient(135deg,#ffdf80,#e0a526);color:#2a1d00;border:0;border-radius:10px;padding:10px 16px;font-weight:700;cursor:pointer;transition:.15s}
+button:hover{transform:translateY(-1px);filter:brightness(1.08)}
+button.g{background:rgba(255,255,255,.08);color:var(--tx);border:1px solid var(--line)}
+button.d{background:rgba(248,113,113,.15);color:var(--bad);border:1px solid rgba(248,113,113,.4);padding:5px 10px}
+button.s{padding:5px 10px;font-size:12px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{color:var(--gold);text-align:left;font-size:12px;text-transform:uppercase;letter-spacing:.05em;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:10px;border-bottom:1px solid rgba(255,255,255,.06)}
+tr:hover td{background:rgba(245,197,66,.04)}
+.tag{padding:2px 10px;border-radius:20px;font-size:12px;font-weight:700}
+.t-ok{background:rgba(74,222,128,.15);color:var(--ok)}.t-bad{background:rgba(248,113,113,.15);color:var(--bad)}.t-warn{background:rgba(251,191,36,.15);color:var(--warn)}
+.pg{display:flex;gap:8px;align-items:center;justify-content:center;margin-top:14px;color:var(--mut)}
+.bar{height:8px;background:rgba(255,255,255,.08);border-radius:8px;overflow:hidden;min-width:90px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,#e0a526,#ffdf80)}
+.login{min-height:100vh;display:grid;place-items:center;padding:20px}
+.login .card{width:100%;max-width:380px;text-align:center}
+.login h2{color:var(--gold2);margin:8px 0 18px}
+.err{color:var(--bad);margin-top:10px;font-size:13px}
+.save{position:fixed;right:16px;bottom:14px;z-index:5;padding:6px 14px;border-radius:20px;background:rgba(10,14,26,.9);border:1px solid var(--line);font-size:12px;color:var(--mut)}
+.clk{cursor:pointer;transition:.2s}.clk:hover{transform:translateY(-3px);border-color:var(--gold)}.clk.sel{border-color:var(--gold);box-shadow:0 0 22px rgba(245,197,66,.4)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+.pbox{cursor:pointer;background:rgba(255,255,255,.04);border:1px solid var(--line);border-radius:14px;padding:14px;transition:.2s;display:flex;flex-direction:column;gap:8px}
+.pbox:hover{transform:translateY(-3px);background:rgba(245,197,66,.09);box-shadow:0 6px 22px rgba(245,197,66,.18)}
+.pn{font-weight:700;overflow-wrap:anywhere;line-height:1.3}.pq{font-size:26px;font-weight:800;color:var(--gold)}.pq small{font-size:13px;color:var(--mut);font-weight:600}
+.printarea{display:none}
+@media print{.layout,.login,.modal,.save{display:none!important}.printarea{display:block!important;color:#000;padding:6px}.printarea h2{margin-bottom:4px}.printarea table{width:100%;border-collapse:collapse;font-size:11px;margin-top:8px}.printarea th,.printarea td{border:1px solid #888;padding:4px 6px;color:#000;background:#fff}.printarea th{background:#eee}}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:100;display:grid;place-items:center;padding:20px}.modal .card{max-width:380px;width:100%;text-align:center;font-size:16px;line-height:1.5}
+@media(max-width:820px){
+ .layout{flex-direction:column}
+ aside{width:100%;height:auto;position:sticky;z-index:10;flex-direction:row;overflow-x:auto;padding:8px;border-right:0;border-bottom:1px solid var(--line)}
+ .logo,.sp{display:none}.nav{white-space:nowrap;padding:9px 12px}
+ main{padding:14px}
+}
+@media print{#bg,aside,.noprint,.save{display:none!important}body{background:#fff;color:#000}.card{background:#fff;border-color:#999;box-shadow:none}td,th{color:#000}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="app">
+
+<!-- KIRISH -->
+<div class="login" v-if="!auth">
+  <div class="card">
+    <div style="font-size:54px">🏭</div>
+    <h2>Ma'muriyat Ombori</h2>
+    <input type="password" v-model="pass" placeholder="Parol" @keyup.enter="login">
+    <button style="width:100%;margin-top:12px" @click="login">Kirish</button>
+    <div class="err" v-if="err">{{ err }}</div>
+  </div>
+</div>
+
+<div class="layout" v-else>
+<aside>
+  <div class="logo"><i>🏭</i> Ma'muriyat Ombori</div>
+  <div v-for="m in menu" :key="m.k" class="nav" :class="{on:page===m.k}" @click="go(m.k)">
+    <span>{{ m.i }}</span> {{ m.t }} <b v-if="m.k==='zakaz' && lowList.length">{{ lowList.length }}</b>
+  </div>
+  <div class="sp"></div>
+  <div class="nav" @click="logout">🚪 Chiqish</div>
+</aside>
+
+<main>
+<!-- BOSH SAHIFA -->
+<section v-if="page==='home'">
+  <h1>📊 Umumiy ko'rsatkichlar</h1>
+  <div class="grid">
+    <div class="card stat clk" :class="{sel:dsel==='products'}" @click="dsel=dsel==='products'?'':'products'"><small>Mahsulot turlari</small><div>{{ fmt(db.products.length) }}</div></div>
+    <div class="card stat clk" :class="{sel:dsel==='in'}" @click="dsel=dsel==='in'?'':'in'"><small>Jami kelgan (dona)</small><div>{{ fmt(tot.in) }}</div></div>
+    <div class="card stat clk" :class="{sel:dsel==='out'}" @click="dsel=dsel==='out'?'':'out'"><small>Jami sarflangan</small><div>{{ fmt(tot.out) }}</div></div>
+    <div class="card stat clk" :class="{sel:dsel==='stock'}" @click="dsel=dsel==='stock'?'':'stock'"><small>Ombordagi qoldiq</small><div>{{ fmt(tot.stock) }}</div></div>
+    <div class="card stat clk" :class="{sel:dsel==='value'}" @click="dsel=dsel==='value'?'':'value'"><small>Qoldiq qiymati (so'm)</small><div>{{ fmt(tot.value) }}</div></div>
+    <div class="card stat clk" :class="{sel:dsel==='zero'}" @click="dsel=dsel==='zero'?'':'zero'"><small>Tugagan mahsulotlar (0)</small><div style="color:var(--bad)">{{ list.filter(p=>p.stock<=0).length }}</div></div>
+    <div class="card stat clk" :class="{sel:dsel==='low'}" @click="dsel=dsel==='low'?'':'low'"><small>Zakaz kerak</small><div style="color:var(--bad)">{{ lowList.length }}</div></div>
+  </div>
+  <div class="card" v-if="dsel" style="margin-bottom:16px">
+    <h3 style="color:var(--gold);margin-bottom:10px;display:flex;gap:10px;flex-wrap:wrap;align-items:center">{{ dview.t }} <small style="color:var(--mut)">({{ fmt(dview.r.length) }} ta)</small>
+      <span style="margin-left:auto;display:inline-flex;gap:6px"><button class="s" @click="go(dview.go)">Sahifasiga o'tish ➜</button><button class="g s" @click="dsel=''">✖ Yopish</button></span></h3>
+    <div class="tw"><table>
+      <tr><th>#</th><th>Mahsulot</th><th>Kelgan</th><th>Sarflangan</th><th>Qoldiq</th><th>Qiymati</th><th>Holat</th></tr>
+      <tr v-for="(p,i) in dview.r.slice(0,100)" :key="p.id">
+        <td>{{ i+1 }}</td><td>{{ p.name }}</td><td>{{ fmt(p.in) }} {{ p.unit }}</td><td>{{ fmt(p.out) }}</td>
+        <td><b>{{ fmt(p.stock) }} {{ p.unit }}</b></td><td>{{ fmt(Math.round(Math.max(p.stock,0)*p.avg)) }}</td>
+        <td><span class="tag" :class="stc(p)">{{ st(p) }}</span></td></tr>
+      <tr v-if="!dview.r.length"><td colspan="7" style="color:var(--mut)">Bu bo'limda mahsulot yo'q</td></tr>
+    </table></div>
+    <div v-if="dview.r.length>100" style="color:var(--mut);font-size:13px;margin-top:8px">Dastlabki 100 tasi ko'rsatildi. To'liq ro'yxat uchun "Sahifasiga o'tish" tugmasini bosing.</div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--gold);margin-bottom:10px">🔥 Eng ko'p sarflanganlar (Top 8)</h3>
+    <div class="tw"><table>
+      <tr><th>Mahsulot</th><th>Sarf</th><th></th></tr>
+      <tr v-for="r in topOut" :key="r.id"><td>{{ r.name }}</td><td>{{ fmt(r.out) }} {{ r.unit }}</td>
+        <td style="width:40%"><div class="bar"><i :style="{width:(topOut[0].out?r.out/topOut[0].out*100:0)+'%'}"></i></div></td></tr>
+      <tr v-if="!topOut.length"><td colspan="3" style="color:var(--mut)">Hali ma'lumot yo'q</td></tr>
+    </table></div>
+  </div>
+</section>
+
+<!-- MAHSULOTLAR -->
+<section v-if="page==='products'">
+  <h1>📦 Mahsulotlar ro'yxati <span class="noprint" style="display:inline-flex;gap:6px;margin-left:auto"><button class="g s" @click="exportX('products')">📗 Excel</button><button class="g s" @click="exportP('products')">📕 PDF</button></span></h1>
+  <div class="card noprint" style="margin-bottom:14px">
+    <div class="row">
+      <label style="flex:3">Nomi<input v-model="f.name" placeholder="masalan: Bolt M10"></label>
+      <label>O'lchov<select v-model="f.unit"><option v-for="u in units">{{u}}</option></select></label>
+      <label>Min. qoldiq<input type="number" min="0" v-model.number="f.min"></label>
+      <button @click="addProduct">➕ Qo'shish</button>
+    </div>
+    <div class="row" style="margin:0">
+      <label style="flex:3">Ko'plab qo'shish (har qatorda bitta nom, ixtiyoriy: <i>nom;o'lchov;min</i>)
+        <textarea v-model="bulk" rows="3" placeholder="Bolt M10;dona;100&#10;Moy 5L;litr;20"></textarea></label>
+      <button class="g" @click="addBulk">📥 Ro'yxatni qo'shish</button>
+    </div>
+  </div>
+  <div class="card">
+    <div class="row"><label style="flex:3">🔍 Qidirish<input v-model="q" placeholder="mahsulot nomi..."></label></div>
+    <div class="pgrid">
+      <div class="pbox" v-for="p in pageRows(prodRows)" :key="p.id" :style="{borderColor:bc(p)}" @click="sel=p.id">
+        <div class="pn">{{ p.name }}</div>
+        <div class="pq">{{ fmt(p.stock) }} <small>{{ p.unit }}</small></div>
+        <div><span class="tag" :class="stc(p)">{{ st(p) }}</span></div>
+      </div>
+      <div v-if="!prodRows.length" style="color:var(--mut);padding:10px">Mahsulot topilmadi</div>
+    </div>
+    <div class="pg"><button class="g s" @click="cur--" :disabled="cur<=1">◀</button>{{ cur }} / {{ pages(prodRows) }} ({{ fmt(prodRows.length) }} ta)<button class="g s" @click="cur++" :disabled="cur>=pages(prodRows)">▶</button></div>
+  </div>
+</section>
+
+<!-- KIRIM -->
+<section v-if="page==='kirim'">
+  <h1>📥 Kelgan mahsulotlar (Kirim) <span class="noprint" style="display:inline-flex;gap:6px;margin-left:auto"><button class="g s" @click="exportX('kirim')">📗 Excel</button><button class="g s" @click="exportP('kirim')">📕 PDF</button></span></h1>
+  <div class="card noprint" style="margin-bottom:14px"><div class="row" style="margin:0">
+    <label style="flex:3">Mahsulot nomi (yangi yoki mavjud)<input v-model="k.name" list="plist" placeholder="nomini yozing yoki tanlang..." @change="pickUnit"></label>
+    <datalist id="plist"><option v-for="p in sortedProducts" :value="p.name"></option></datalist>
+    <label style="flex:.6">O'lchov<select v-model="k.unit"><option v-for="u in units">{{u}}</option></select></label>
+    <label>Miqdor<input type="number" min="0" v-model.number="k.qty"></label>
+    <label>Narxi (so'm/1 dona)<input type="number" min="0" v-model.number="k.price"></label>
+    <label>Sana<input type="date" v-model="k.date"></label>
+    <label style="flex:2">Izoh / Yetkazuvchi<input v-model="k.note"></label>
+    <button @click="addKirim">➕ Kirim qilish</button>
+  </div></div>
+  <div class="card">
+    <div class="row"><div style="display:flex;gap:8px;flex:none"><button :class="{g:ktab!=='sum'}" @click="ktab='sum';cur=1">📦 Umumiy mahsulotlar</button><button :class="{g:ktab!=='hist'}" @click="ktab='hist';cur=1">🧾 Kirim tarixi</button></div>
+      <label style="flex:3">🔍 Qidirish<input v-model="q" placeholder="mahsulot nomi..."></label>
+      <div class="stat"><small>Jami kirim summasi</small><div style="font-size:20px">{{ fmt(sumKirim) }} so'm</div></div></div>
+    <div class="tw" v-if="ktab==='sum'"><table>
+      <tr><th>#</th><th>Mahsulot</th><th>Jami kelgan</th><th>Chiqim (ayirildi)</th><th>Qoldiq</th><th>Qiymati</th><th>Holat</th></tr>
+      <tr v-for="(p,i) in pageRows(prodRows)" :key="p.id">
+        <td>{{ (cur-1)*PS+i+1 }}</td><td>{{ p.name }}</td><td>{{ fmt(p.in) }} {{ p.unit }}</td>
+        <td style="color:var(--bad)">− {{ fmt(p.out) }}</td>
+        <td><b :style="{color:p.stock<=p.min?'var(--bad)':'var(--ok)'}">{{ fmt(p.stock) }} {{ p.unit }}</b></td>
+        <td>{{ fmt(Math.round(Math.max(p.stock,0)*p.avg)) }}</td><td><span class="tag" :class="stc(p)">{{ st(p) }}</span></td></tr>
+      <tr v-if="!prodRows.length"><td colspan="7" style="color:var(--mut)">Hali mahsulot kiritilmagan. Yuqoridan kirim qiling.</td></tr>
+    </table></div>
+    <div class="tw" v-if="ktab==='hist'"><table>
+      <tr><th>Sana</th><th>Mahsulot</th><th>Miqdor</th><th>Narx</th><th>Summa</th><th>Izoh</th><th></th></tr>
+      <tr v-for="r in pageRows(kirimRows)" :key="r.id">
+        <td>{{ r.date }}</td><td>{{ r.pname }}</td><td>{{ fmt(r.qty) }} {{ r.unit }}</td><td>{{ fmt(r.price) }}</td><td>{{ fmt(r.qty*r.price) }}</td><td>{{ r.note }}</td>
+        <td style="white-space:nowrap"><button class="g s" @click="openEdit('kirim',r.id)">✏️</button> <button class="d s" @click="del('kirim',r.id)">🗑</button></td></tr>
+    </table></div>
+    <div class="pg"><button class="g s" @click="cur--" :disabled="cur<=1">◀</button>{{ cur }} / {{ pages(kRows) }}<button class="g s" @click="cur++" :disabled="cur>=pages(kRows)">▶</button></div>
+  </div>
+</section>
+
+<!-- CHIQIM -->
+<section v-if="page==='chiqim'">
+  <h1>📤 Rasxod va ishlatilgan (Chiqim) <span class="noprint" style="display:inline-flex;gap:6px;margin-left:auto"><button class="g s" @click="exportX('chiqim')">📗 Excel</button><button class="g s" @click="exportP('chiqim')">📕 PDF</button></span></h1>
+  <div class="card noprint" style="margin-bottom:14px"><div class="row" style="margin:0">
+    <label style="flex:3">Mahsulot<select v-model="c.pid"><option value="">— tanlang —</option><option v-for="p in sortedProducts" :value="p.id">{{ p.name }} — qoldiq: {{ fmt(stockOf(p.id)) }} {{p.unit}}{{ stockOf(p.id)<=0?' ❌ TUGAGAN':'' }}</option></select></label>
+    <label>Miqdor<input type="number" min="0" v-model.number="c.qty"></label>
+    <label>Sana<input type="date" v-model="c.date"></label>
+    <label>Kimga / Bo'lim<input v-model="c.who" placeholder="Sex, ishchi..."></label>
+    <label style="flex:2">Izoh<input v-model="c.note"></label>
+    <button @click="addChiqim">➖ Chiqim qilish</button>
+  </div></div>
+  <div class="card">
+    <div class="row"><label style="flex:3">🔍 Qidirish<input v-model="q" placeholder="mahsulot, bo'lim..."></label></div>
+    <div class="tw"><table>
+      <tr><th>Sana</th><th>Mahsulot</th><th>Miqdor</th><th>Hozirgi qoldiq</th><th>Kimga / Bo'lim</th><th>Izoh</th><th></th></tr>
+      <tr v-for="r in pageRows(chiqimRows)" :key="r.id">
+        <td>{{ r.date }}</td><td>{{ r.pname }}</td><td>{{ fmt(r.qty) }} {{ r.unit }}</td><td>{{ fmt(stockOf(r.pid)) }} {{ r.unit }}</td><td>{{ r.who }}</td><td>{{ r.note }}</td>
+        <td style="white-space:nowrap"><button class="g s" @click="openEdit('chiqim',r.id)">✏️</button> <button class="d s" @click="del('chiqim',r.id)">🗑</button></td></tr>
+    </table></div>
+    <div class="pg"><button class="g s" @click="cur--" :disabled="cur<=1">◀</button>{{ cur }} / {{ pages(chiqimRows) }}<button class="g s" @click="cur++" :disabled="cur>=pages(chiqimRows)">▶</button></div>
+  </div>
+</section>
+
+<!-- UMUMIY HISOB -->
+<section v-if="page==='hisob'">
+  <h1>🧮 Umumiy hisob-kitob
+    <span class="noprint" style="display:inline-flex;gap:6px;margin-left:auto"><button class="g s" @click="exportX('hisob')">📗 Excel</button><button class="g s" @click="exportP('hisob')">📕 PDF</button></span></h1>
+  <div class="grid">
+    <div class="card stat"><small>Jami kirim</small><div>{{ fmt(tot.in) }}</div></div>
+    <div class="card stat"><small>Jami chiqim</small><div>{{ fmt(tot.out) }}</div></div>
+    <div class="card stat"><small>Qoldiq</small><div>{{ fmt(tot.stock) }}</div></div>
+    <div class="card stat"><small>Qoldiq qiymati</small><div>{{ fmt(tot.value) }}</div></div>
+  </div>
+  <div class="card">
+    <div class="row"><label style="flex:3">🔍 Qidirish<input v-model="q"></label></div>
+    <div class="tw"><table>
+      <tr><th>#</th><th>Mahsulot</th><th>Kelgan</th><th>Sarflangan</th><th>Qoldiq</th><th>O'rt. narx</th><th>Qiymati</th><th>Holat</th></tr>
+      <tr v-for="(p,i) in pageRows(prodRows)" :key="p.id">
+        <td>{{ (cur-1)*PS+i+1 }}</td><td>{{ p.name }}</td><td>{{ fmt(p.in) }}</td><td>{{ fmt(p.out) }}</td>
+        <td><b :style="{color:p.stock<=p.min?'var(--bad)':'var(--ok)'}">{{ fmt(p.stock) }} {{ p.unit }}</b></td>
+        <td>{{ fmt(Math.round(p.avg)) }}</td><td>{{ fmt(Math.round(p.stock*p.avg)) }}</td><td><span class="tag" :class="stc(p)">{{ st(p) }}</span></td></tr>
+    </table></div>
+    <div class="pg"><button class="g s" @click="cur--" :disabled="cur<=1">◀</button>{{ cur }} / {{ pages(prodRows) }}<button class="g s" @click="cur++" :disabled="cur>=pages(prodRows)">▶</button></div>
+  </div>
+</section>
+
+<!-- ZAKAZ -->
+<section v-if="page==='zakaz'">
+  <h1>🛒 Zakaz qilish kerak bo'lganlar <span class="noprint" style="display:inline-flex;gap:6px;margin-left:auto"><button class="g s" @click="exportX('zakaz')">📗 Excel</button><button class="g s" @click="exportP('zakaz')">📕 PDF</button></span></h1>
+  <div class="card" style="margin-bottom:14px">
+    <h3 style="color:var(--gold);margin-bottom:6px">⚠ Qoldig'i kam yoki tugagan ({{ lowList.length }})</h3>
+    <p style="color:var(--mut);font-size:13px;margin-bottom:10px">Qoldiq minimal darajadan oshmasa avtomatik shu yerda chiqadi.</p>
+    <div class="tw"><table>
+      <tr><th>Mahsulot</th><th>Qoldiq</th><th>Holat</th><th>Min.</th><th>Taklif (zakaz)</th><th class="noprint"></th></tr>
+      <tr v-for="p in lowList" :key="p.id">
+        <td>{{ p.name }}</td><td><b>{{ fmt(p.stock) }} {{ p.unit }}</b></td><td><span class="tag" :class="stc(p)">{{ st(p) }}</span></td><td>{{ fmt(p.min) }}</td>
+        <td><b>{{ fmt(Math.max(p.min*2-p.stock,1)) }} {{ p.unit }}</b></td>
+        <td class="noprint"><button class="s" @click="addOrder(p)" :disabled="hasOpen(p.id)">{{ hasOpen(p.id)?'Zakazda':'➕ Zakazga' }}</button></td></tr>
+      <tr v-if="!lowList.length"><td colspan="6" style="color:var(--ok)">Hammasi yetarli ✅</td></tr>
+    </table></div>
+  </div>
+  <div class="card">
+    <h3 style="color:var(--gold);margin-bottom:10px">📋 Zakaz ro'yxati
+      <button class="g s noprint" style="float:right" @click="exportP('zakaz')">📕 PDF</button></h3>
+    <div class="row noprint">
+      <label style="flex:3">Qo'lda qo'shish<select v-model="z.pid"><option value="">— mahsulot —</option><option v-for="p in sortedProducts" :value="p.id">{{p.name}}</option></select></label>
+      <label>Miqdor<input type="number" min="1" v-model.number="z.qty"></label>
+      <button @click="addManualOrder">➕ Qo'shish</button>
+    </div>
+    <div class="tw"><table>
+      <tr><th>Sana</th><th>Mahsulot</th><th>Miqdor</th><th>Holat</th><th class="noprint"></th></tr>
+      <tr v-for="r in orderRows" :key="r.id">
+        <td>{{ r.date }}</td><td>{{ r.pname }}</td><td>{{ fmt(r.qty) }} {{ r.unit }}</td>
+        <td><span class="tag" :class="r.done?'t-ok':'t-warn'">{{ r.done?'Keldi':'Kutilmoqda' }}</span></td>
+        <td class="noprint"><button class="s" v-if="!r.done" @click="receive(r)">✅ Keldi (kirim)</button>
+          <button class="g s" @click="openEdit('zakaz',r.id)">✏️</button> <button class="d s" @click="del('zakaz',r.id)">🗑</button></td></tr>
+      <tr v-if="!orderRows.length"><td colspan="5" style="color:var(--mut)">Zakaz yo'q</td></tr>
+    </table></div>
+  </div>
+</section>
+<!-- ZAXIRA -->
+<section v-if="page==='backup'">
+  <h1>💾 Zaxira nusxa</h1>
+  <div class="card">
+    <p style="color:var(--mut);margin-bottom:14px;line-height:1.6">Ma'lumotlar shu brauzerda saqlanadi. Brauzer tarixi tozalansa yoki boshqa kompyuterga o'tsangiz yo'qolmasligi uchun muntazam zaxira nusxa oling.</p>
+    <div class="row">
+      <button @click="exportBackup">⬇ Zaxira nusxani yuklab olish</button>
+      <label style="flex:none">Zaxiradan tiklash<input type="file" accept=".json" @change="importBackup"></label>
+    </div>
+  </div>
+  <div class="card" style="margin-top:14px">
+    <h3 style="color:var(--gold);margin-bottom:8px">☁ Serverda saqlash (bepul, hosting kerak emas)</h3>
+    <p style="color:var(--mut);font-size:13px;line-height:1.7;margin-bottom:12px">
+      1) <b>console.firebase.google.com</b> da loyiha yarating → <b>Build → Realtime Database → Create database</b> (Test mode).<br>
+      2) Tepadagi manzilni (masalan <i>https://nomi-default-rtdb.firebaseio.com</i>) quyiga qo'ying va "Ulash" bosing.<br>
+      3) Endi hamma qurilmada, bir xil manzil bilan ochsangiz, ma'lumotlar bir xil bo'ladi.</p>
+    <div class="row" style="margin:0">
+      <label style="flex:3">Database manzili<input v-model="cloud" placeholder="https://...firebaseio.com"></label>
+      <button @click="saveCloud">🔗 Ulash</button>
+    </div>
+    <div style="margin-top:10px;font-size:13px">{{ cloudMsg }}</div>
+  </div>
+</section>
+</main>
+</div>
+
+<div class="modal" v-if="sp" @click.self="sel=''"><div class="card" style="max-width:760px;max-height:90vh;overflow:auto;text-align:left">
+  <h2 style="color:var(--gold2);display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:14px">📦 {{ sp.name }} <span class="tag" :class="stc(sp)">{{ st(sp) }}</span></h2>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(150px,1fr))">
+    <div class="card stat" style="padding:12px"><small>Qoldiq</small><div style="font-size:22px">{{ fmt(sp.stock) }} {{ sp.unit }}</div></div>
+    <div class="card stat" style="padding:12px"><small>Minimal qoldiq</small><div style="font-size:22px">{{ fmt(sp.min) }} {{ sp.unit }}</div></div>
+    <div class="card stat" style="padding:12px"><small>Jami kelgan</small><div style="font-size:22px">{{ fmt(sp.in) }}</div></div>
+    <div class="card stat" style="padding:12px"><small>Jami sarflangan</small><div style="font-size:22px">{{ fmt(sp.out) }}</div></div>
+    <div class="card stat" style="padding:12px"><small>O'rtacha narx (so'm)</small><div style="font-size:22px">{{ fmt(Math.round(sp.avg)) }}</div></div>
+    <div class="card stat" style="padding:12px"><small>Qoldiq qiymati (so'm)</small><div style="font-size:22px">{{ fmt(Math.round(Math.max(sp.stock,0)*sp.avg)) }}</div></div>
+    <div class="card stat" style="padding:12px"><small>Kirimlar soni</small><div style="font-size:22px">{{ spK.length }}</div></div>
+    <div class="card stat" style="padding:12px"><small>Chiqimlar soni</small><div style="font-size:22px">{{ spC.length }}</div></div>
+  </div>
+  <h3 style="color:var(--gold);margin:6px 0 8px">📥 Kirim tarixi</h3>
+  <div class="tw"><table>
+    <tr><th>Sana</th><th>Miqdor</th><th>Narx</th><th>Summa</th><th>Izoh</th></tr>
+    <tr v-for="r in spK.slice(0,50)" :key="r.id"><td>{{ r.date }}</td><td>{{ fmt(r.qty) }} {{ sp.unit }}</td><td>{{ fmt(r.price) }}</td><td>{{ fmt(r.qty*r.price) }}</td><td>{{ r.note }}</td></tr>
+    <tr v-if="!spK.length"><td colspan="5" style="color:var(--mut)">Kirim yo'q</td></tr>
+  </table></div>
+  <h3 style="color:var(--gold);margin:16px 0 8px">📤 Chiqim tarixi</h3>
+  <div class="tw"><table>
+    <tr><th>Sana</th><th>Miqdor</th><th>Kimga / Bo'lim</th><th>Izoh</th></tr>
+    <tr v-for="r in spC.slice(0,50)" :key="r.id"><td>{{ r.date }}</td><td>{{ fmt(r.qty) }} {{ sp.unit }}</td><td>{{ r.who }}</td><td>{{ r.note }}</td></tr>
+    <tr v-if="!spC.length"><td colspan="4" style="color:var(--mut)">Chiqim yo'q</td></tr>
+  </table></div>
+  <div v-if="spZ.length"><h3 style="color:var(--gold);margin:16px 0 8px">🛒 Zakazlar</h3>
+  <div class="tw"><table>
+    <tr><th>Sana</th><th>Miqdor</th><th>Holat</th></tr>
+    <tr v-for="r in spZ" :key="r.id"><td>{{ r.date }}</td><td>{{ fmt(r.qty) }} {{ sp.unit }}</td><td><span class="tag" :class="r.done?'t-ok':'t-warn'">{{ r.done?'Keldi':'Kutilmoqda' }}</span></td></tr>
+  </table></div></div>
+  <div class="row" style="margin:18px 0 0;justify-content:flex-end">
+    <button class="d" style="padding:10px 16px" @click="delProduct(sp)">🗑 O'chirish</button>
+    <button class="g" @click="openEdit('products',sp.id)">✏️ Tahrirlash</button>
+    <button @click="sel=''">Yopish</button>
+  </div>
+</div></div>
+<div class="modal" v-if="ed"><div class="card" style="text-align:left;max-width:440px">
+  <h3 style="color:var(--gold);margin-bottom:14px">✏️ Tahrirlash: {{ {products:'mahsulot',kirim:'kirim',chiqim:'chiqim',zakaz:'zakaz'}[ed.t] }}</h3>
+  <div style="display:grid;gap:12px">
+   <template v-if="ed.t==='products'">
+    <label>Nomi<input v-model="ed.f.name"></label>
+    <label>O'lchov<select v-model="ed.f.unit"><option v-for="u in units">{{u}}</option></select></label>
+    <label>Minimal qoldiq<input type="number" min="0" v-model.number="ed.f.min"></label>
+   </template>
+   <template v-if="ed.t==='kirim'">
+    <label>Miqdor<input type="number" min="0" v-model.number="ed.f.qty"></label>
+    <label>Narxi (so'm/1 dona)<input type="number" min="0" v-model.number="ed.f.price"></label>
+    <label>Sana<input type="date" v-model="ed.f.date"></label>
+    <label>Izoh<input v-model="ed.f.note"></label>
+   </template>
+   <template v-if="ed.t==='chiqim'">
+    <label>Miqdor<input type="number" min="0" v-model.number="ed.f.qty"></label>
+    <label>Sana<input type="date" v-model="ed.f.date"></label>
+    <label>Kimga / Bo'lim<input v-model="ed.f.who"></label>
+    <label>Izoh<input v-model="ed.f.note"></label>
+   </template>
+   <template v-if="ed.t==='zakaz'">
+    <label>Miqdor<input type="number" min="1" v-model.number="ed.f.qty"></label>
+   </template>
+  </div>
+  <div class="row" style="margin:18px 0 0;justify-content:flex-end"><button class="g" @click="ed=null">Bekor qilish</button><button @click="saveEdit">💾 Saqlash</button></div>
+</div></div>
+<div class="modal" v-if="dlg"><div class="card"><p>{{ dlg.msg }}</p>
+  <div class="row" style="margin:16px 0 0;justify-content:center"><button v-if="dlg.ask" class="g" @click="close(false)">Bekor qilish</button><button @click="close(true)">{{ dlg.ask?'Ha':'OK' }}</button></div></div></div>
+<div class="printarea" v-if="pr"><h2>🏭 Ma'muriyat Ombori — {{ pr.t }}</h2><div>Sana: {{ pr.d }} | Qatorlar: {{ pr.r.length }}</div>
+  <table><tr><th v-for="h in pr.h">{{ h }}</th></tr><tr v-for="r in pr.r"><td v-for="c in r">{{ c }}</td></tr></table></div>
+<div class="save" v-if="auth">{{ saving?'⏳ Saqlanmoqda...':(cloud?'☁ Serverda ':'💾 Brauzerda ')+'saqlandi '+savedAt }}</div>
+</div>
+
+<script>
+const {createApp}=Vue;
+const PASSWORD='1234'; // parolni shu yerda o'zgartiring
+const KEY='mamuriyat_ombori_db';
+const CK='mo_cloud_url';
+const norm=d=>({products:d.products||[],kirim:d.kirim||[],chiqim:d.chiqim||[],zakaz:d.zakaz||[]});
+const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+
+createApp({
+ data(){return{
+  auth:false,pass:sessionStorage.getItem('mo_pass')||'',err:'',page:'home',cur:1,PS:50,q:'',
+  db:{products:[],kirim:[],chiqim:[],zakaz:[]},ready:false,saving:false,dlg:null,sel:'',ed:null,dsel:'',pr:null,cloud:localStorage.getItem(CK)||'',cloudMsg:'',savedAt:'',timer:null,
+  units:['dona','kg','litr','metr','qop','quti','komplekt','tonna'],
+  f:{name:'',unit:'dona',min:0},bulk:'',
+  k:{name:'',unit:'dona',min:0,qty:0,price:0,date:today(),note:''},ktab:'sum',
+  c:{pid:'',qty:0,date:today(),who:'',note:''},
+  z:{pid:'',qty:1},
+  menu:[{k:'home',i:'📊',t:'Bosh sahifa'},{k:'products',i:'📦',t:'Mahsulotlar'},{k:'kirim',i:'📥',t:'Kirim (kelgan)'},
+        {k:'chiqim',i:'📤',t:'Chiqim (rasxod)'},{k:'hisob',i:'🧮',t:'Umumiy hisob'},{k:'zakaz',i:'🛒',t:'Zakaz ro\'yxati'},{k:'backup',i:'💾',t:'Zaxira nusxa'}]
+ }},
+ mounted(){ if(this.pass) this.login(); },
+ computed:{
+  stats(){
+   const m={};
+   for(const p of this.db.products) m[p.id]={...p,in:0,out:0,sum:0,stock:0,avg:0};
+   for(const r of this.db.kirim){const s=m[r.pid]; if(s){s.in+=r.qty;s.sum+=r.qty*r.price;}}
+   for(const r of this.db.chiqim){const s=m[r.pid]; if(s) s.out+=r.qty;}
+   for(const id in m){const s=m[id]; s.stock=s.in-s.out; s.avg=s.in?s.sum/s.in:0;}
+   return m;
+  },
+  list(){return Object.values(this.stats)},
+  sortedProducts(){return [...this.db.products].sort((a,b)=>a.name.localeCompare(b.name))},
+  tot(){let i=0,o=0,v=0;for(const s of this.list){i+=s.in;o+=s.out;v+=Math.max(s.stock,0)*s.avg;}return{in:i,out:o,stock:i-o,value:Math.round(v)}},
+  sumKirim(){return this.db.kirim.reduce((a,r)=>a+r.qty*r.price,0)},
+  topOut(){return [...this.list].filter(s=>s.out>0).sort((a,b)=>b.out-a.out).slice(0,8)},
+  lowList(){return this.list.filter(s=>s.stock<=s.min).sort((a,b)=>a.stock-b.stock)},
+  prodRows(){const q=this.q.toLowerCase();return this.list.filter(s=>!q||s.name.toLowerCase().includes(q)).sort((a,b)=>a.name.localeCompare(b.name))},
+  kirimRows(){return this.join(this.db.kirim)},
+  chiqimRows(){return this.join(this.db.chiqim)},
+  dview(){
+   const l=[...this.list],v=p=>Math.max(p.stock,0)*p.avg,nm=(a,b)=>a.name.localeCompare(b.name);
+   switch(this.dsel){
+    case 'products':return{t:'Barcha mahsulotlar',go:'products',r:l.sort(nm)};
+    case 'in':return{t:'Kelgan mahsulotlar',go:'kirim',r:l.filter(p=>p.in>0).sort((a,b)=>b.in-a.in)};
+    case 'out':return{t:'Sarflangan mahsulotlar',go:'chiqim',r:l.filter(p=>p.out>0).sort((a,b)=>b.out-a.out)};
+    case 'stock':return{t:'Ombordagi qoldiq',go:'hisob',r:l.filter(p=>p.stock>0).sort((a,b)=>b.stock-a.stock)};
+    case 'value':return{t:'Qoldiq qiymati bo\'yicha',go:'hisob',r:l.filter(p=>v(p)>0).sort((a,b)=>v(b)-v(a))};
+    case 'zero':return{t:'Tugagan mahsulotlar',go:'zakaz',r:l.filter(p=>p.stock<=0).sort(nm)};
+    case 'low':return{t:'Zakaz kerak bo\'lganlar',go:'zakaz',r:this.lowList};
+   }
+   return{t:'',go:'home',r:[]};
+  },
+  sp(){return this.sel?(this.stats[this.sel]||null):null},
+  spK(){return this.db.kirim.filter(r=>r.pid===this.sel).sort((a,b)=>(b.date||'').localeCompare(a.date||''))},
+  spC(){return this.db.chiqim.filter(r=>r.pid===this.sel).sort((a,b)=>(b.date||'').localeCompare(a.date||''))},
+  spZ(){return this.db.zakaz.filter(r=>r.pid===this.sel).sort((a,b)=>(b.date||'').localeCompare(a.date||''))},
+  kRows(){return this.ktab==='sum'?this.prodRows:this.kirimRows},
+  orderRows(){return this.join(this.db.zakaz,true)}
+ },
+ watch:{
+  q(){this.cur=1}, page(){this.cur=1;this.q=''},
+  db:{deep:true,handler(){ if(this.ready) this.queueSave(); }}
+ },
+ methods:{
+  ask(msg){return new Promise(res=>{this.dlg={msg,ask:true,res}})},
+  say(msg){this.dlg={msg,ask:false,res:()=>{}}},
+  close(v){const d=this.dlg;this.dlg=null;if(d)d.res(v)},
+  bc(p){return p.stock<=0?'var(--bad)':p.stock<=p.min?'var(--warn)':'rgba(245,197,66,.25)'},
+  st(p){return p.stock<=0?'Tugagan':p.stock<=p.min?'Kam':'Yetarli'},
+  stc(p){return p.stock<=0?'t-bad':p.stock<=p.min?'t-warn':'t-ok'},
+  fmt(n){return Number(n||0).toLocaleString('ru-RU')},
+  go(p){this.page=p},
+  pages(a){return Math.max(1,Math.ceil(a.length/this.PS))},
+  pageRows(a){return a.slice((this.cur-1)*this.PS,this.cur*this.PS)},
+  stockOf(id){return this.stats[id]?this.stats[id].stock:0},
+  join(arr,noSearch){
+   const q=this.q.toLowerCase();
+   return arr.map(r=>{const p=this.stats[r.pid];return{...r,pname:p?p.name:'(o\'chirilgan)',unit:p?p.unit:''}})
+     .filter(r=>noSearch||!q||(r.pname+' '+(r.note||'')+' '+(r.who||'')).toLowerCase().includes(q))
+     .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  },
+  async login(){
+   this.err='';
+   if(this.pass!==PASSWORD){this.err="Parol noto'g'ri";this.auth=false;sessionStorage.removeItem('mo_pass');return;}
+   try{const d=JSON.parse(localStorage.getItem(KEY)||'null');
+    if(d)this.db={products:d.products||[],kirim:d.kirim||[],chiqim:d.chiqim||[],zakaz:d.zakaz||[]};}catch(e){}
+   if(this.cloud){
+    try{const r=await fetch(this.cloud+'/ombor.json');const d=await r.json();
+     if(d&&typeof d==='object')this.db=norm(d);this.cloudMsg='☁ Serverdan yuklandi';
+    }catch(e){this.cloudMsg='⚠ Serverga ulanib bo\'lmadi, brauzer nusxasi ochildi';}
+   }
+   this.auth=true;sessionStorage.setItem('mo_pass',this.pass);
+   this.$nextTick(()=>{this.ready=true;this.savedAt=new Date().toLocaleTimeString();});
+  },
+  logout(){sessionStorage.removeItem('mo_pass');location.reload()},
+  queueSave(){
+   this.saving=true;clearTimeout(this.timer);
+   this.timer=setTimeout(()=>{
+    try{localStorage.setItem(KEY,JSON.stringify(this.db));this.savedAt=new Date().toLocaleTimeString();}
+    catch(e){this.say('Saqlashda xatolik: '+e.message);}
+    if(this.cloud){fetch(this.cloud+'/ombor.json',{method:'PUT',body:JSON.stringify(this.db)})
+      .then(r=>{this.cloudMsg=r.ok?'☁ Serverda saqlandi '+new Date().toLocaleTimeString():'⚠ Serverga yozilmadi ('+r.status+')'})
+      .catch(()=>{this.cloudMsg='⚠ Server bilan aloqa yo\'q'});}
+    this.saving=false;
+   },300);
+  },
+  async saveCloud(){
+   let u=(this.cloud||'').trim().replace(/\.json$/,'').replace(/\/+$/,'');
+   if(!u){localStorage.removeItem(CK);this.cloud='';this.cloudMsg='Server o\'chirildi (faqat brauzerda saqlanadi)';return;}
+   if(!/^https:\/\//.test(u))return this.say('Manzil https:// bilan boshlanishi kerak');
+   try{
+    const r=await fetch(u+'/ombor.json');if(!r.ok)throw new Error(r.status);
+    const d=await r.json();
+    if(d&&d.products&&d.products.length&&await this.ask('Serverda ma\'lumot bor. Uni yuklaymizmi? (Bekor qilsangiz, serverdagi ma\'lumot hozirgisi bilan almashadi)'))this.db=norm(d);
+    this.cloud=u;localStorage.setItem(CK,u);
+    await fetch(u+'/ombor.json',{method:'PUT',body:JSON.stringify(this.db)});
+    this.cloudMsg='✅ Ulandi va saqlandi';
+   }catch(e){this.cloudMsg='❌ Ulanmadi: '+e.message+' (manzil yoki qoidalarni tekshiring)';}
+  },
+  exportBackup(){
+   const a=document.createElement('a');
+   a.href=URL.createObjectURL(new Blob([JSON.stringify(this.db)],{type:'application/json'}));
+   a.download='ombor-zaxira-'+today()+'.json';a.click();
+  },
+  importBackup(e){
+   const f=e.target.files[0];if(!f)return;
+   const r=new FileReader();
+   r.onload=async()=>{try{
+    const d=JSON.parse(r.result);
+    if(!Array.isArray(d.products))throw new Error('Fayl noto\'g\'ri');
+    if(!await this.ask('Hozirgi ma\'lumotlar o\'chirilib, zaxira tiklanadi. Davom etasizmi?'))return;
+    this.db={products:d.products||[],kirim:d.kirim||[],chiqim:d.chiqim||[],zakaz:d.zakaz||[]};
+    this.say('Tiklandi ✅');
+   }catch(err){this.say('Xatolik: '+err.message)}};
+   r.readAsText(f);e.target.value='';
+  },
+  addProduct(){
+   const n=this.f.name.trim(); if(!n) return this.say('Nomini kiriting');
+   if(this.findByName(n)) return this.say('Bunday nomli mahsulot allaqachon bor: '+n);
+   this.db.products.push({id:uid(),name:n,unit:this.f.unit,min:this.f.min||0});
+   this.f.name='';
+  },
+  addBulk(){
+   let c=0;
+   this.bulk.split('\n').forEach(line=>{
+    const [n,u,m]=line.split(';').map(x=>x.trim()); if(!n||this.findByName(n)) return;
+    this.db.products.push({id:uid(),name:n,unit:u||'dona',min:parseFloat(m)||0}); c++;
+   });
+   this.bulk=''; if(c) this.say(c+' ta mahsulot qo\'shildi');
+  },
+  async delProduct(p){
+   if(!await this.ask(`"${p.name}" o'chirilsinmi? Uning kirim/chiqim yozuvlari ham o'chadi.`)) return;
+   const d=this.db; d.products=d.products.filter(x=>x.id!==p.id);this.cur=1;
+   ['kirim','chiqim','zakaz'].forEach(t=>d[t]=d[t].filter(x=>x.pid!==p.id));
+  },
+  findByName(n){const x=(n||'').trim().toLowerCase();return this.db.products.find(p=>p.name.trim().toLowerCase()===x)},
+  pickUnit(){const p=this.findByName(this.k.name);if(p){this.k.unit=p.unit;this.k.min=p.min}},
+  addKirim(){
+   const k=this.k,n=(k.name||'').trim();
+   if(!n||!(k.qty>0)) return this.say('Mahsulot nomi va miqdorni kiriting');
+   let p=this.findByName(n);
+   if(!p){p={id:uid(),name:n,unit:k.unit,min:k.min||0};this.db.products.push(p);}
+   this.db.kirim.push({id:uid(),pid:p.id,qty:k.qty,price:k.price||0,date:k.date||today(),note:k.note});
+   this.k={...this.k,name:'',min:0,qty:0,price:0,note:''};
+  },
+  async addChiqim(){
+   const c=this.c; if(!c.pid||!(c.qty>0)) return this.say('Mahsulot va miqdorni kiriting');
+   if(c.qty>this.stockOf(c.pid) && !await this.ask('Omborda buncha mahsulot yo\'q! Baribir chiqim qilinsinmi?')) return;
+   this.db.chiqim.push({id:uid(),pid:c.pid,qty:c.qty,date:c.date||today(),who:c.who,note:c.note});
+   this.c={...this.c,qty:0,note:''};
+  },
+  async del(t,id){ if(await this.ask('O\'chirilsinmi?')) {this.db[t]=this.db[t].filter(x=>x.id!==id);this.cur=1;} },
+  openEdit(t,id){
+   const r=this.db[t].find(x=>x.id===id);if(!r)return;
+   const f=t==='products'?{name:r.name,unit:r.unit,min:r.min}
+    :t==='kirim'?{qty:r.qty,price:r.price,date:r.date,note:r.note||''}
+    :t==='chiqim'?{qty:r.qty,date:r.date,who:r.who||'',note:r.note||''}:{qty:r.qty};
+   this.ed={t,id,f};
+  },
+  async saveEdit(){
+   const e=this.ed,f=e.f,r=this.db[e.t].find(x=>x.id===e.id);
+   if(!r){this.ed=null;return;}
+   if(e.t==='products'){
+    const n=(f.name||'').trim();if(!n)return this.say('Nomini kiriting');
+    const o=this.findByName(n);if(o&&o.id!==r.id)return this.say('Bunday nomli mahsulot allaqachon bor');
+    r.name=n;r.unit=f.unit;r.min=f.min||0;
+   }else{
+    if(!(f.qty>0))return this.say('Miqdorni kiriting');
+    if(e.t==='kirim'){
+     const after=this.stockOf(r.pid)-r.qty+f.qty;
+     if(after<0&&!await this.ask('Bu o\'zgarishdan keyin qoldiq manfiy ('+this.fmt(after)+') bo\'ladi. Davom etasizmi?'))return;
+     Object.assign(r,{qty:f.qty,price:f.price||0,date:f.date||r.date,note:f.note});
+    }else if(e.t==='chiqim'){
+     const after=this.stockOf(r.pid)+r.qty-f.qty;
+     if(after<0&&!await this.ask('Omborda buncha mahsulot yo\'q, qoldiq manfiy ('+this.fmt(after)+') bo\'ladi. Davom etasizmi?'))return;
+     Object.assign(r,{qty:f.qty,date:f.date||r.date,who:f.who,note:f.note});
+    }else r.qty=f.qty;
+   }
+   this.ed=null;
+  },
+  hasOpen(pid){return this.db.zakaz.some(z=>z.pid===pid&&!z.done)},
+  addOrder(p){this.db.zakaz.push({id:uid(),pid:p.id,qty:Math.max(p.min*2-p.stock,1),date:today(),done:false})},
+  addManualOrder(){
+   if(!this.z.pid||!(this.z.qty>0)) return this.say('Mahsulot va miqdorni kiriting');
+   this.db.zakaz.push({id:uid(),pid:this.z.pid,qty:this.z.qty,date:today(),done:false}); this.z.qty=1;
+  },
+  receive(r){
+   const p=this.stats[r.pid]; if(!p) return;
+   this.db.kirim.push({id:uid(),pid:r.pid,qty:r.qty,price:Math.round(p.avg),date:today(),note:'Zakazdan keldi'});
+   const o=this.db.zakaz.find(x=>x.id===r.id); if(o) o.done=true;
+  },
+  print(){window.print()},
+  dataset(k){
+   const d=today();
+   if(k==='products')return{t:"Mahsulotlar ro'yxati",h:['Nomi',"O'lchov",'Qoldiq','Holat'],
+     r:this.prodRows.map(p=>[p.name,p.unit,p.stock,this.st(p)])};
+   if(k==='hisob')return{t:'Umumiy hisob',h:['№','Mahsulot',"O'lchov",'Kelgan','Sarflangan','Qoldiq',"O'rt. narx","Qiymati (so'm)",'Holat'],
+     r:this.prodRows.map((p,i)=>[i+1,p.name,p.unit,p.in,p.out,p.stock,Math.round(p.avg),Math.round(p.stock*p.avg),this.st(p)])};
+   if(k==='kirim'&&this.ktab==='sum')return{t:'Kirim - umumiy mahsulotlar',h:['№','Mahsulot','Jami kelgan',"O'lchov",'Chiqim (ayirildi)','Qoldiq',"Qiymati (so'm)",'Holat'],
+     r:this.prodRows.map((p,i)=>[i+1,p.name,p.in,p.unit,p.out,p.stock,Math.round(Math.max(p.stock,0)*p.avg),this.st(p)])};
+   if(k==='kirim')return{t:'Kirim tarixi',h:['Sana','Mahsulot','Miqdor',"O'lchov","Narx (so'm)","Summa (so'm)",'Izoh'],
+     r:this.kirimRows.map(r=>[r.date,r.pname,r.qty,r.unit,r.price,r.qty*r.price,r.note||''])};
+   if(k==='chiqim')return{t:'Chiqim (rasxod)',h:['Sana','Mahsulot','Miqdor',"O'lchov",'Hozirgi qoldiq','Kimga / Bolim','Izoh'],
+     r:this.chiqimRows.map(r=>[r.date,r.pname,r.qty,r.unit,this.stockOf(r.pid),r.who||'',r.note||''])};
+   if(k==='zakaz'){
+    const ids=new Set(this.db.zakaz.filter(z=>!z.done).map(z=>z.pid));
+    const low=this.lowList.filter(p=>!ids.has(p.id)).map(p=>[d,p.name,Math.max(p.min*2-p.stock,1),p.unit,'Zakaz kerak']);
+    return{t:"Zakaz ro'yxati",h:['Sana','Mahsulot','Miqdor',"O'lchov",'Holat'],
+     r:[...low,...this.orderRows.map(o=>[o.date,o.pname,o.qty,o.unit,o.done?'Keldi':'Kutilmoqda'])]};
+   }
+  },
+  fname(t){return t.replace(/[^A-Za-z0-9]+/g,'-').replace(/^-|-$/g,'')+'-'+today()},
+  exportX(k){
+   const x=this.dataset(k);
+   if(!x.r.length)return this.say("Saqlash uchun ma'lumot yo'q");
+   if(window.XLSX){
+    const ws=XLSX.utils.aoa_to_sheet([x.h,...x.r]);
+    ws['!cols']=x.h.map((h,i)=>({wch:Math.min(40,Math.max(String(h).length,...x.r.slice(0,300).map(r=>String(r[i]==null?'':r[i]).length))+2)}));
+    const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,'Hisobot');
+    XLSX.writeFile(wb,this.fname(x.t)+'.xlsx');
+   }else{
+    const csv='\ufeff'+[x.h,...x.r].map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
+    const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download=this.fname(x.t)+'.csv';a.click();
+   }
+  },
+  async exportP(k){
+   const x=this.dataset(k);
+   if(!x.r.length)return this.say("Saqlash uchun ma'lumot yo'q");
+   this.pr={t:x.t,h:x.h,d:new Date().toLocaleDateString('ru-RU'),r:x.r.map(r=>r.map(c=>typeof c==='number'?this.fmt(c):c))};
+   const old=document.title;document.title=this.fname(x.t);
+   await this.$nextTick();
+   setTimeout(()=>{window.print();document.title=old;},200);
+  },
+  exportCSV(){
+   const rows=[['Mahsulot','Olchov','Kelgan','Sarflangan','Qoldiq','Ortacha narx','Qiymati']];
+   this.prodRows.forEach(p=>rows.push([p.name,p.unit,p.in,p.out,p.stock,Math.round(p.avg),Math.round(p.stock*p.avg)]));
+   const csv='\ufeff'+rows.map(r=>r.map(v=>`"${String(v).replace(/"/g,'""')}"`).join(';')).join('\n');
+   const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));
+   a.download='ombor-hisobot-'+today()+'.csv';a.click();
+  }
+ }
+}).mount('#app');
+
+/* Tilla tangalar yog'adigan fon */
+(function(){
+ const cv=document.getElementById('bg'),x=cv.getContext('2d');let W,H;
+ const rs=()=>{W=cv.width=innerWidth;H=cv.height=innerHeight};rs();addEventListener('resize',rs);
+ const mk=(top)=>({x:Math.random()*W,y:top?-30:Math.random()*H,r:6+Math.random()*12,v:.6+Math.random()*1.8,
+   ph:Math.random()*6.28,sw:.01+Math.random()*.03,rot:Math.random()*6.28});
+ const N=Math.min(70,Math.floor(innerWidth/18)),C=Array.from({length:N},()=>mk(false));
+ function coin(c,t){
+  const sx=Math.abs(Math.cos(c.rot)); // aylanish effekti
+  x.save();x.translate(c.x,c.y);x.scale(Math.max(sx,.12),1);
+  const g=x.createRadialGradient(-c.r/3,-c.r/3,1,0,0,c.r);
+  g.addColorStop(0,'#fff6c2');g.addColorStop(.5,'#f5c542');g.addColorStop(1,'#a8740c');
+  x.shadowColor='rgba(245,197,66,.8)';x.shadowBlur=14;
+  x.fillStyle=g;x.beginPath();x.arc(0,0,c.r,0,6.283);x.fill();
+  x.shadowBlur=0;x.strokeStyle='rgba(120,80,0,.7)';x.lineWidth=1.2;
+  x.beginPath();x.arc(0,0,c.r*.72,0,6.283);x.stroke();
+  x.fillStyle='rgba(120,80,0,.75)';x.font='bold '+(c.r*.9)+'px sans-serif';x.textAlign='center';x.textBaseline='middle';
+  x.fillText('$',0,1);x.restore();
+ }
+ (function loop(t){
+  x.clearRect(0,0,W,H);
+  for(const c of C){
+   c.y+=c.v;c.ph+=c.sw;c.x+=Math.sin(c.ph)*.8;c.rot+=.04;
+   if(c.y>H+30)Object.assign(c,mk(true));
+   x.globalAlpha=.55+c.r/40;coin(c,t);
+  }
+  x.globalAlpha=1;requestAnimationFrame(loop);
+ })(0);
+})();
+</script>
+</body>
+</html>
