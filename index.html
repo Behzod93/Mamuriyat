@@ -298,6 +298,7 @@ tr:hover td{background:rgba(245,197,66,.04)}
       <button @click="saveCloud">🔗 Ulash</button>
     </div>
     <div style="margin-top:10px;font-size:13px">{{ cloudMsg }}</div>
+    <div v-if="cloud && !cu && !pid" style="margin-top:12px;font-size:13px;line-height:1.7;color:var(--warn)">⚠ Boshqa foydalanuvchilar ham avtomatik ulanishi uchun <b>index.html</b> boshidagi <code>const CLOUD_URL='';</code> qatorini quyidagicha o'zgartirib, hostingga qayta yuklang:<br><code style="color:var(--gold2)">const CLOUD_URL='{{ cloud }}';</code></div>
   </div>
 </section>
 </main>
@@ -375,7 +376,10 @@ tr:hover td{background:rgba(245,197,66,.04)}
 const {createApp}=Vue;
 const PASSWORD='1234'; // parolni shu yerda o'zgartiring
 const KEY='mamuriyat_ombori_db';
+const CLOUD_URL=''; // <-- Firebase Realtime Database manzilini shu yerga yozing, masalan: 'https://nomi-default-rtdb.firebaseio.com'
+const PROJECT_ID='bek-zod'; // Firebase loyiha nomi (bek-zod.web.app). Baza manzili shundan avtomatik topiladi
 const CK='mo_cloud_url';
+const stable=o=>JSON.stringify(o,(k,v)=>v&&typeof v==='object'&&!Array.isArray(v)?Object.keys(v).sort().reduce((a,x)=>(a[x]=v[x],a),{}):v);
 const norm=d=>({products:d.products||[],kirim:d.kirim||[],chiqim:d.chiqim||[],zakaz:d.zakaz||[]});
 const today=()=>{const d=new Date();return new Date(d-d.getTimezoneOffset()*60000).toISOString().slice(0,10)};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
@@ -383,7 +387,7 @@ const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
 createApp({
  data(){return{
   auth:false,pass:sessionStorage.getItem('mo_pass')||'',err:'',page:'home',cur:1,PS:50,q:'',
-  db:{products:[],kirim:[],chiqim:[],zakaz:[]},ready:false,saving:false,dlg:null,sel:'',ed:null,dsel:'',pr:null,cloud:localStorage.getItem(CK)||'',cloudMsg:'',savedAt:'',timer:null,
+  db:{products:[],kirim:[],chiqim:[],zakaz:[]},ready:false,saving:false,dlg:null,sel:'',ed:null,dsel:'',pr:null,cloud:localStorage.getItem(CK)||CLOUD_URL,cu:CLOUD_URL,pid:PROJECT_ID,pt:null,cloudMsg:'',savedAt:'',timer:null,
   units:['dona','kg','litr','metr','qop','quti','komplekt','tonna'],
   f:{name:'',unit:'dona',min:0},bulk:'',
   k:{name:'',unit:'dona',min:0,qty:0,price:0,date:today(),note:''},ktab:'sum',
@@ -453,18 +457,54 @@ createApp({
      .filter(r=>noSearch||!q||(r.pname+' '+(r.note||'')+' '+(r.who||'')).toLowerCase().includes(q))
      .sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   },
+  async detect(){
+   const id=PROJECT_ID;
+   const c=['https://'+id+'-default-rtdb.firebaseio.com','https://'+id+'-default-rtdb.europe-west1.firebasedatabase.app','https://'+id+'-default-rtdb.asia-southeast1.firebasedatabase.app'];
+   for(const u of c){
+    try{const ctl=new AbortController(),t=setTimeout(()=>ctl.abort(),6000);
+     const r=await fetch(u+'/ombor.json',{signal:ctl.signal});clearTimeout(t);if(r.ok)return u;}catch(e){}
+   }
+   return '';
+  },
+  async pull(u){
+   const r=await fetch((u||this.cloud)+'/ombor.json');
+   if(!r.ok)throw new Error('HTTP '+r.status);
+   return await r.json();
+  },
+  applyRemote(d){
+   this.ready=false;this.db=norm(d);
+   this.$nextTick(()=>{this.ready=true;try{localStorage.setItem(KEY,JSON.stringify(this.db))}catch(e){}this.savedAt=new Date().toLocaleTimeString();});
+  },
+  startPoll(){
+   if(this.pt)return;
+   this.pt=setInterval(async()=>{
+    if(!this.cloud||!this.auth||this.saving||this.ed||this.dlg)return;
+    try{const d=await this.pull();if(!d||!d.products)return;
+     if(stable(norm(d))!==stable(this.db))this.applyRemote(d);
+    }catch(e){}
+   },15000);
+  },
   async login(){
    this.err='';
    if(this.pass!==PASSWORD){this.err="Parol noto'g'ri";this.auth=false;sessionStorage.removeItem('mo_pass');return;}
-   try{const d=JSON.parse(localStorage.getItem(KEY)||'null');
-    if(d)this.db={products:d.products||[],kirim:d.kirim||[],chiqim:d.chiqim||[],zakaz:d.zakaz||[]};}catch(e){}
+   let local=null;try{local=JSON.parse(localStorage.getItem(KEY)||'null')}catch(e){}
+   const hasLocal=local&&local.products&&local.products.length;
+   let push=false,autoFail=false;
+   if(!this.cloud&&PROJECT_ID){const f=await this.detect();if(f){this.cloud=f;localStorage.setItem(CK,f);}else autoFail=true;}
    if(this.cloud){
-    try{const r=await fetch(this.cloud+'/ombor.json');const d=await r.json();
-     if(d&&typeof d==='object')this.db=norm(d);this.cloudMsg='☁ Serverdan yuklandi';
-    }catch(e){this.cloudMsg='⚠ Serverga ulanib bo\'lmadi, brauzer nusxasi ochildi';}
-   }
+    try{
+     const d=await this.pull();
+     if(d&&d.products&&d.products.length){this.db=norm(d);this.cloudMsg='☁ Serverdan yuklandi';}
+     else if(hasLocal){this.db=norm(local);push=true;}   // server bo'sh: brauzerdagini serverga ko'chiramiz
+    }catch(e){
+     // Server bilan aloqa yo'q: eski ma'lumot bilan ishlab, serverdagini o'chirib yubormaslik uchun kirishga ruxsat bermaymiz
+     this.err="Serverga ulanib bo'lmadi ("+e.message+"). Internetni va Firebase qoidalarini tekshirib, sahifani qayta yuklang.";
+     this.auth=false;return;
+    }
+   }else if(hasLocal)this.db=norm(local);
    this.auth=true;sessionStorage.setItem('mo_pass',this.pass);
-   this.$nextTick(()=>{this.ready=true;this.savedAt=new Date().toLocaleTimeString();});
+   this.$nextTick(()=>{this.ready=true;this.savedAt=new Date().toLocaleTimeString();if(push)this.queueSave();if(this.cloud)this.startPoll();
+    if(autoFail)this.say("Server (Firebase baza) topilmadi yoki ruxsat yo'q. Ma'lumotlar hozircha faqat shu brauzerda saqlanadi. Zaxira nusxa sahifasidan baza manzilini qo'lda ulang.");});
   },
   logout(){sessionStorage.removeItem('mo_pass');location.reload()},
   queueSave(){
@@ -480,16 +520,17 @@ createApp({
   },
   async saveCloud(){
    let u=(this.cloud||'').trim().replace(/\.json$/,'').replace(/\/+$/,'');
-   if(!u){localStorage.removeItem(CK);this.cloud='';this.cloudMsg='Server o\'chirildi (faqat brauzerda saqlanadi)';return;}
+   if(!u){localStorage.removeItem(CK);this.cloud=CLOUD_URL;this.cloudMsg=CLOUD_URL?'Faylda yozilgan server manzili ishlatiladi':"Server o'chirildi (faqat brauzerda saqlanadi)";return;}
    if(!/^https:\/\//.test(u))return this.say('Manzil https:// bilan boshlanishi kerak');
    try{
-    const r=await fetch(u+'/ombor.json');if(!r.ok)throw new Error(r.status);
-    const d=await r.json();
-    if(d&&d.products&&d.products.length&&await this.ask('Serverda ma\'lumot bor. Uni yuklaymizmi? (Bekor qilsangiz, serverdagi ma\'lumot hozirgisi bilan almashadi)'))this.db=norm(d);
-    this.cloud=u;localStorage.setItem(CK,u);
-    await fetch(u+'/ombor.json',{method:'PUT',body:JSON.stringify(this.db)});
-    this.cloudMsg='✅ Ulandi va saqlandi';
-   }catch(e){this.cloudMsg='❌ Ulanmadi: '+e.message+' (manzil yoki qoidalarni tekshiring)';}
+    const d=await this.pull(u);
+    const srv=d&&d.products?d.products.length:0;
+    if(srv&&this.db.products.length&&!await this.ask("Serverda "+srv+" ta mahsulot bor. Serverdagi ma'lumotni yuklaymizmi? (Hozirgi brauzerdagi ma'lumot almashtiriladi.)")){this.cloudMsg='Bekor qilindi, hech narsa o\'zgarmadi';return;}
+    if(srv){this.applyRemote(d);}
+    else{const r=await fetch(u+'/ombor.json',{method:'PUT',body:JSON.stringify(this.db)});if(!r.ok)throw new Error('HTTP '+r.status);}
+    this.cloud=u;localStorage.setItem(CK,u);this.startPoll();
+    this.cloudMsg=srv?'✅ Ulandi, serverdagi ma\'lumot yuklandi':'✅ Ulandi, ma\'lumot serverga yozildi';
+   }catch(e){this.cloudMsg='❌ Ulanmadi: '+e.message+' (manzil yoki Firebase qoidalarini tekshiring)';}
   },
   exportBackup(){
    const a=document.createElement('a');
